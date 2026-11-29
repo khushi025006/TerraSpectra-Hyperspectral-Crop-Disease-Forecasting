@@ -45,3 +45,9 @@ models/*.pth
 
 # Original RGB dataset (1000 images)
 data/raw/rgb/
+
+# Temporal analysis backup files
+results/symptom_analysis/temporal_backup/
+src/temporal_symptom_analysis_backup.py
+
+src/temporal_symptom_analysis_pre_incremental.py
