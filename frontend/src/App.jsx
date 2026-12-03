@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react'
 import {
   BarChart,
   Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Legend,
 } from 'recharts'
 import {
   LayoutDashboard, ScanEye, Image, Activity, Leaf,
@@ -84,7 +87,7 @@ const metrics = [
 function Sidebar({ activePage, setActivePage, collapsed, setCollapsed }) {
   return (
     <aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''}`}>
-            <div className="brand">
+      <div className="brand">
         <div className="brand-icon">
           <Sprout size={25} />
         </div>
@@ -103,6 +106,7 @@ function Sidebar({ activePage, setActivePage, collapsed, setCollapsed }) {
           {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
         </button>
       </div>
+
       <div className="sidebar-content">
         {navigation.map((group) => (
           <div className="nav-group" key={group.title}>
@@ -131,7 +135,9 @@ function Sidebar({ activePage, setActivePage, collapsed, setCollapsed }) {
 
       {!collapsed && (
         <div className="sidebar-footer">
-          <div className="footer-icon"><FlaskConical size={19} /></div>
+          <div className="footer-icon">
+            <FlaskConical size={19} />
+          </div>
           <div>
             <strong>Research Workspace</strong>
             <span>TerraSpectra v1.0</span>
@@ -257,13 +263,12 @@ function EmptyAnalysis({ icon: Icon, title, description }) {
   )
 }
 
-
 function PlantGroupChart({ data }) {
   return (
     <div style={{ width: '100%', height: 230, marginTop: 20 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-         data={data}
+          data={data}
           layout="vertical"
           margin={{ top: 5, right: 25, left: 5, bottom: 5 }}
         >
@@ -306,6 +311,107 @@ function PlantGroupChart({ data }) {
             barSize={24}
           />
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+function TemporalSymptomChart({ data }) {
+  if (!data || data.length === 0) {
+    return (
+      <div
+        style={{
+          padding: '35px 10px',
+          textAlign: 'center',
+          color: '#64748B',
+        }}
+      >
+        Temporal symptom data is loading or unavailable.
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ width: '100%', height: 290, marginTop: 18 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={data}
+          margin={{ top: 10, right: 18, left: 0, bottom: 8 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+
+          <XAxis
+            dataKey="Date"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: '#64748B', fontSize: 10 }}
+            tickFormatter={(value) => {
+              const date = new Date(`${value}T00:00:00`)
+
+              return Number.isNaN(date.getTime())
+                ? value
+                : date.toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                  })
+            }}
+          />
+
+          <YAxis
+            domain={[0, 100]}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: '#64748B', fontSize: 10 }}
+            tickFormatter={(value) => `${value}%`}
+          />
+
+          <Tooltip
+            labelFormatter={(value) => `Date: ${value}`}
+            formatter={(value, name) => [
+              `${Number(value).toFixed(2)}%`,
+              name,
+            ]}
+            contentStyle={{
+              borderRadius: '8px',
+              border: '1px solid #E2E8F0',
+              fontSize: '12px',
+            }}
+          />
+
+          <Legend
+            wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+          />
+
+          <Line
+            type="monotone"
+            dataKey="Green_Percentage"
+            name="Green"
+            stroke="#10B981"
+            strokeWidth={2.5}
+            dot={{ r: 3 }}
+            activeDot={{ r: 5 }}
+          />
+
+          <Line
+            type="monotone"
+            dataKey="Yellow_Percentage"
+            name="Yellow"
+            stroke="#EAB308"
+            strokeWidth={2.5}
+            dot={{ r: 3 }}
+            activeDot={{ r: 5 }}
+          />
+
+          <Line
+            type="monotone"
+            dataKey="Brown_Percentage"
+            name="Brown"
+            stroke="#A16207"
+            strokeWidth={2.5}
+            dot={{ r: 3 }}
+            activeDot={{ r: 5 }}
+          />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   )
@@ -393,8 +499,7 @@ function DatasetValidationSummary({ validation }) {
   )
 }
 
-function DashboardOverview({ dashboardData }) {
-
+function DashboardOverview({ dashboardData, temporalData }) {
   const dynamicMetrics = [
     {
       ...metrics[0],
@@ -442,10 +547,10 @@ function DashboardOverview({ dashboardData }) {
       </section>
 
       <section className="metrics-grid">
-  {dynamicMetrics.map((metric) => (
-    <MetricCard metric={metric} key={metric.label} />
-  ))}
-</section>
+        {dynamicMetrics.map((metric) => (
+          <MetricCard metric={metric} key={metric.label} />
+        ))}
+      </section>
 
       <DatasetValidationSummary validation={dashboardData.validation} />
 
@@ -464,11 +569,19 @@ function DashboardOverview({ dashboardData }) {
             </button>
           </div>
 
-          <EmptyAnalysis
-            icon={Activity}
-            title="Temporal visualization"
-            description="Plant-level daily summaries are available. The actual trend chart will be connected to project CSV data."
-          />
+          <div className="card-subtitle" style={{ marginTop: '8px' }}>
+            Exploratory colour-region percentages for Plant 028, Leaf 2, Part 7
+          </div>
+
+          <TemporalSymptomChart data={temporalData} />
+
+          <div className="notice-box">
+            <AlertCircle size={16} />
+            <span>
+              Colour percentages are exploratory RGB observations, not a
+              validated disease-severity score or diagnosis.
+            </span>
+          </div>
         </article>
 
         <article className="dashboard-card severity-card">
@@ -479,7 +592,8 @@ function DashboardOverview({ dashboardData }) {
             </div>
           </div>
 
-         <PlantGroupChart data={dashboardData.plant_group_distribution} />
+          <PlantGroupChart data={dashboardData.plant_group_distribution} />
+
           <div className="group-total">
             <span>Total image records</span>
             <strong>{dashboardData?.dataset?.total_images || 247}</strong>
@@ -501,6 +615,7 @@ function DashboardOverview({ dashboardData }) {
               <div className="card-title">Hyperspectral Intelligence</div>
               <div className="card-subtitle">Spectral signature exploration</div>
             </div>
+
             <ScanEye size={20} className="heading-icon" />
           </div>
 
@@ -521,33 +636,45 @@ function DashboardOverview({ dashboardData }) {
 
           <div className="capture-list">
             <div className="capture-row">
-              <div className="capture-icon"><Image size={17} /></div>
+              <div className="capture-icon">
+                <Image size={17} />
+              </div>
+
               <div className="capture-info">
                 <strong>Hyperspectral dataset</strong>
-               <span>{dashboardData.dataset.total_images} metadata records</span>
+                <span>{dashboardData.dataset.total_images} metadata records</span>
               </div>
+
               <span className="capture-status validated">
                 <CircleCheck size={13} /> Audited
               </span>
             </div>
 
             <div className="capture-row">
-              <div className="capture-icon purple"><Activity size={17} /></div>
+              <div className="capture-icon purple">
+                <Activity size={17} />
+              </div>
+
               <div className="capture-info">
                 <strong>Plant-level analysis</strong>
-               <span>{dashboardData.dataset.plant_day_records} daily records</span>
+                <span>{dashboardData.dataset.plant_day_records} daily records</span>
               </div>
+
               <span className="capture-status validated">
                 <CircleCheck size={13} /> Complete
               </span>
             </div>
 
             <div className="capture-row">
-              <div className="capture-icon amber"><FlaskConical size={17} /></div>
+              <div className="capture-icon amber">
+                <FlaskConical size={17} />
+              </div>
+
               <div className="capture-info">
                 <strong>Symptom forecasting</strong>
                 <span>Model validation pending</span>
               </div>
+
               <span className="capture-status pending">
                 <Clock3 size={13} /> Pending
               </span>
@@ -563,6 +690,7 @@ function DashboardOverview({ dashboardData }) {
     </>
   )
 }
+
 function App() {
   const [activePage, setActivePage] = useState('Dashboard Overview')
   const [collapsed, setCollapsed] = useState(false)
@@ -570,6 +698,7 @@ function App() {
 
   const [dashboardData, setDashboardData] = useState(null)
   const [dataError, setDataError] = useState('')
+  const [temporalData, setTemporalData] = useState([])
 
   useEffect(() => {
     fetch('/data/dashboard_summary.json')
@@ -588,7 +717,54 @@ function App() {
         setDataError(error.message)
         console.error('Dashboard data error:', error)
       })
+
+    fetch('/data/temporal_symptom_results.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load temporal symptom data.')
+        }
+
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = csvText.trim().split(/\r?\n/)
+
+        if (rows.length < 2) {
+          throw new Error('Temporal symptom CSV has no observation rows.')
+        }
+
+        const headers = rows[0].split(',').map((header) => header.trim())
+
+        const parsedData = rows
+          .slice(1)
+          .map((row) => {
+            const values = row.split(',')
+            const record = {}
+
+            headers.forEach((header, index) => {
+              record[header] = values[index]?.trim() ?? ''
+            })
+
+            return {
+              ...record,
+              Green_Percentage: Number(record.Green_Percentage),
+              Yellow_Percentage: Number(record.Yellow_Percentage),
+              Brown_Percentage: Number(record.Brown_Percentage),
+            }
+          })
+          .filter((record) => record.Date)
+
+        parsedData.sort((a, b) => a.Date.localeCompare(b.Date))
+
+        setTemporalData(parsedData)
+
+        console.log('Temporal symptom data loaded:', parsedData)
+      })
+      .catch((error) => {
+        console.error('Temporal data error:', error)
+      })
   }, [])
+
   return (
     <div className="app-layout">
       <div
@@ -607,7 +783,10 @@ function App() {
           setCollapsed={setCollapsed}
         />
 
-        <button className="mobile-close" onClick={() => setMobileOpen(false)}>
+        <button
+          className="mobile-close"
+          onClick={() => setMobileOpen(false)}
+        >
           <X size={20} />
         </button>
       </div>
@@ -620,34 +799,46 @@ function App() {
 
         <div className="page-content">
           <FilterBar />
-{activePage === 'Dashboard Overview' ? (
-  !dashboardData ? (
-    <section className="dashboard-card" style={{ padding: '30px', textAlign: 'center' }}>
-      {dataError ? (
-        <>
-          <AlertCircle size={28} color="#DC2626" />
-          <h3>Dashboard Data Error</h3>
-          <p>{dataError}</p>
-        </>
-      ) : (
-        <>
-          <Clock3 size={28} color="#0891B2" />
-          <h3>Loading TerraSpectra Data...</h3>
-          <p>Please wait while dashboard statistics are loaded.</p>
-        </>
-      )}
-    </section>
-  ) : (
-    <DashboardOverview dashboardData={dashboardData} />
-  )
-) : (
+
+          {activePage === 'Dashboard Overview' ? (
+            !dashboardData ? (
+              <section
+                className="dashboard-card"
+                style={{ padding: '30px', textAlign: 'center' }}
+              >
+                {dataError ? (
+                  <>
+                    <AlertCircle size={28} color="#DC2626" />
+                    <h3>Dashboard Data Error</h3>
+                    <p>{dataError}</p>
+                  </>
+                ) : (
+                  <>
+                    <Clock3 size={28} color="#0891B2" />
+                    <h3>Loading TerraSpectra Data...</h3>
+                    <p>Please wait while dashboard statistics are loaded.</p>
+                  </>
+                )}
+              </section>
+            ) : (
+              <DashboardOverview
+                dashboardData={dashboardData}
+                temporalData={temporalData}
+              />
+            )
+          ) : (
             <section className="coming-soon dashboard-card">
-              <div className="empty-icon"><Sprout size={27} /></div>
+              <div className="empty-icon">
+                <Sprout size={27} />
+              </div>
+
               <h2>{activePage}</h2>
+
               <p>
                 This workspace will be implemented and connected to
                 the corresponding TerraSpectra research data.
               </p>
+
               <button onClick={() => setActivePage('Dashboard Overview')}>
                 Return to Dashboard
               </button>
