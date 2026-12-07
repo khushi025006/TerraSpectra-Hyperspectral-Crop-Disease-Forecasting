@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import {
   BarChart,
   Bar,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 
 import './App.css'
+import HyperspectralAnalysis from './HyperspectralAnalysis'
 
 const navigation = [
   {
@@ -165,7 +166,7 @@ function Header({ activePage, onMenu }) {
         <label className="search-box">
           <Search size={17} />
           <input placeholder="Search plants, images..." />
-          <kbd>⌘ K</kbd>
+          <kbd>âŒ˜ K</kbd>
         </label>
 
         <button className="icon-button" aria-label="Notifications">
@@ -499,7 +500,21 @@ function DatasetValidationSummary({ validation }) {
   )
 }
 
-function DashboardOverview({ dashboardData, temporalData }) {
+function DashboardOverview({ dashboardData, temporalData, spectralData }) {
+  const topSpectralBands = spectralData
+    .filter((item) => item.rank === 1)
+    .sort((a, b) => a.image_id - b.image_id)
+    .map((item) => ({
+      id: String(item.image_id),
+      band: item.band,
+      std: item.std,
+    }))
+
+  const maxSpectralStd = Math.max(
+    ...topSpectralBands.map((item) => item.std),
+    0.00001
+  )
+
   const dynamicMetrics = [
     {
       ...metrics[0],
@@ -542,7 +557,7 @@ function DashboardOverview({ dashboardData, temporalData }) {
 
         <div className="date-badge">
           <CalendarDays size={16} />
-          Trial 4 · April – August 2025
+          Trial 4 Â· April â€“ August 2025
         </div>
       </section>
 
@@ -619,11 +634,162 @@ function DashboardOverview({ dashboardData, temporalData }) {
             <ScanEye size={20} className="heading-icon" />
           </div>
 
-          <EmptyAnalysis
-            icon={ScanEye}
-            title="Spectral analysis workspace"
-            description="Explore 204-band hyperspectral cubes, spectral signatures and variable wavelength regions."
-          />
+          <div style={{ marginTop: '22px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: '12px',
+              }}
+            >
+              {[
+                {
+                  label: 'CAMERA SYSTEM',
+                  value: 'Specim IQ',
+                  detail: 'Hyperspectral camera',
+                },
+                {
+                  label: 'SPECTRAL BANDS',
+                  value: '204',
+                  detail: 'Bands per cube',
+                },
+                {
+                  label: 'IMAGE DIMENSIONS',
+                  value: '512 Ã— 512',
+                  detail: 'Spatial resolution',
+                },
+                {
+                  label: 'AVAILABLE CUBES',
+                  value: '3',
+                  detail: '1797, 1827, 1855',
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    padding: '14px',
+                  }}
+                >
+                  <span style={{ fontSize: '11px', color: '#64748B' }}>
+                    {item.label}
+                  </span>
+
+                  <h3 style={{ margin: '8px 0', color: '#1E293B' }}>
+                    {item.value}
+                  </h3>
+
+                  <span style={{ fontSize: '11px', color: '#64748B' }}>
+                    {item.detail}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <h4 style={{ marginTop: '24px', color: '#1E293B' }}>
+              Top Variable Spectral Bands
+            </h4>
+
+            <p style={{ fontSize: '12px', color: '#64748B' }}>
+              Highest pixel-level standard deviation in each cube.
+            </p>
+
+            {topSpectralBands.length > 0 ? (
+              topSpectralBands.map((item) => (
+                <div key={item.id} style={{ margin: '18px 0' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '12px',
+                      marginBottom: '7px',
+                    }}
+                  >
+                    <strong>
+                      Image {item.id} Â· Band {item.band}
+                    </strong>
+
+                    <span>{item.std.toFixed(5)}</span>
+                  </div>
+
+                  <div
+                    style={{
+                      height: '9px',
+                      background: '#E2E8F0',
+                      borderRadius: '10px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${(item.std / maxSpectralStd) * 100}%`,
+                        height: '9px',
+                        background: '#6366F1',
+                        borderRadius: '10px',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p style={{ fontSize: '12px', color: '#64748B', marginTop: '15px' }}>
+                Loading spectral results...
+              </p>
+            )}
+
+            <h4 style={{ marginTop: '24px', color: '#1E293B' }}>
+              Known RGB Wavelength Mapping
+            </h4>
+
+            {[
+              {
+                name: 'Red',
+                band: 70,
+                wavelength: '598.60 nm',
+                color: '#EF4444',
+              },
+              {
+                name: 'Green',
+                band: 53,
+                wavelength: '548.55 nm',
+                color: '#10B981',
+              },
+              {
+                name: 'Blue',
+                band: 19,
+                wavelength: '449.35 nm',
+                color: '#3B82F6',
+              },
+            ].map((item) => (
+              <div
+                key={item.name}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '10px 0',
+                  borderBottom: '1px solid #F1F5F9',
+                  fontSize: '12px',
+                }}
+              >
+                <span style={{ color: item.color, fontWeight: '600' }}>
+                  {item.name}
+                </span>
+
+                <span>
+                  Band {item.band} Â· {item.wavelength}
+                </span>
+              </div>
+            ))}
+
+            <div className="notice-box" style={{ marginTop: '18px' }}>
+              <AlertCircle size={16} />
+              <span>
+                Spectral variability is not a confirmed disease indicator.
+                Exact wavelength calibration for all 204 bands is unavailable.
+              </span>
+            </div>
+          </div>
         </article>
 
         <article className="dashboard-card">
@@ -684,8 +850,8 @@ function DashboardOverview({ dashboardData, temporalData }) {
       </section>
 
       <footer className="dashboard-footer">
-        <span>TerraSpectra AI · Agricultural Intelligence</span>
-        <span>Research dataset · Trial 4</span>
+        <span>TerraSpectra AI Â· Agricultural Intelligence</span>
+        <span>Research dataset Â· Trial 4</span>
       </footer>
     </>
   )
@@ -699,8 +865,10 @@ function App() {
   const [dashboardData, setDashboardData] = useState(null)
   const [dataError, setDataError] = useState('')
   const [temporalData, setTemporalData] = useState([])
+  const [spectralData, setSpectralData] = useState([])
 
   useEffect(() => {
+    // Load dashboard summary JSON
     fetch('/data/dashboard_summary.json')
       .then((response) => {
         if (!response.ok) {
@@ -718,6 +886,59 @@ function App() {
         console.error('Dashboard data error:', error)
       })
 
+    // Load hyperspectral CSV
+    fetch('/data/top_variable_bands.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load hyperspectral data.')
+        }
+
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = csvText.trim().split(/\r?\n/)
+
+        if (rows.length < 2) {
+          throw new Error('Hyperspectral CSV has no data rows.')
+        }
+
+        const headers = rows[0].split(',').map((header) => header.trim())
+
+        const parsedData = rows
+          .slice(1)
+          .map((row) => {
+            const values = row.split(',')
+            const record = {}
+
+            headers.forEach((header, index) => {
+              record[header] = values[index]?.trim() ?? ''
+            })
+
+            return {
+              ...record,
+              image_id: Number(record.image_id),
+              band: Number(record.band),
+              mean: Number(record.mean),
+              std: Number(record.std),
+              rank: Number(record.rank),
+            }
+          })
+          .filter((record) =>
+            Number.isFinite(record.image_id) &&
+            Number.isFinite(record.band) &&
+            Number.isFinite(record.std) &&
+            Number.isFinite(record.rank)
+          )
+
+        setSpectralData(parsedData)
+
+        console.log('Hyperspectral data loaded:', parsedData)
+      })
+      .catch((error) => {
+        console.error('Hyperspectral data error:', error)
+      })
+
+    // Load temporal symptom CSV
     fetch('/data/temporal_symptom_results.csv')
       .then((response) => {
         if (!response.ok) {
@@ -800,50 +1021,53 @@ function App() {
         <div className="page-content">
           <FilterBar />
 
-          {activePage === 'Dashboard Overview' ? (
-            !dashboardData ? (
-              <section
-                className="dashboard-card"
-                style={{ padding: '30px', textAlign: 'center' }}
-              >
-                {dataError ? (
-                  <>
-                    <AlertCircle size={28} color="#DC2626" />
-                    <h3>Dashboard Data Error</h3>
-                    <p>{dataError}</p>
-                  </>
-                ) : (
-                  <>
-                    <Clock3 size={28} color="#0891B2" />
-                    <h3>Loading TerraSpectra Data...</h3>
-                    <p>Please wait while dashboard statistics are loaded.</p>
-                  </>
-                )}
-              </section>
-            ) : (
-              <DashboardOverview
-                dashboardData={dashboardData}
-                temporalData={temporalData}
-              />
-            )
-          ) : (
-            <section className="coming-soon dashboard-card">
-              <div className="empty-icon">
-                <Sprout size={27} />
-              </div>
+         {activePage === 'Dashboard Overview' ? (
+  !dashboardData ? (
+    <section
+      className="dashboard-card"
+      style={{ padding: '30px', textAlign: 'center' }}
+    >
+      {dataError ? (
+        <>
+          <AlertCircle size={28} color="#DC2626" />
+          <h3>Dashboard Data Error</h3>
+          <p>{dataError}</p>
+        </>
+      ) : (
+        <>
+          <Clock3 size={28} color="#0891B2" />
+          <h3>Loading TerraSpectra Data...</h3>
+          <p>Please wait while dashboard statistics are loaded.</p>
+        </>
+      )}
+    </section>
+  ) : (
+    <DashboardOverview
+      dashboardData={dashboardData}
+      temporalData={temporalData}
+      spectralData={spectralData}
+    />
+  )
+) : activePage === 'Hyperspectral Analysis' ? (
+  <HyperspectralAnalysis spectralData={spectralData} />
+) : (
+  <section className="coming-soon dashboard-card">
+    <div className="empty-icon">
+      <Sprout size={27} />
+    </div>
 
-              <h2>{activePage}</h2>
+    <h2>{activePage}</h2>
 
-              <p>
-                This workspace will be implemented and connected to
-                the corresponding TerraSpectra research data.
-              </p>
+    <p>
+      This workspace will be implemented and connected to
+      the corresponding TerraSpectra research data.
+    </p>
 
-              <button onClick={() => setActivePage('Dashboard Overview')}>
-                Return to Dashboard
-              </button>
-            </section>
-          )}
+    <button onClick={() => setActivePage('Dashboard Overview')}>
+      Return to Dashboard
+    </button>
+  </section>
+)}
         </div>
       </main>
     </div>
