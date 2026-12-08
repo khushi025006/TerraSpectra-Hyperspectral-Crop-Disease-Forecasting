@@ -1,0 +1,36 @@
+TEMPORAL SEQUENCE VALIDATION REPORT
+=============================================
+
+Overall Status: PASS
+Expected Images: 7
+Records Found: 7
+Plant: 028/I
+Leaf: 2
+Leaf Part: 7
+
+VALIDATION CHECKS
+---------------------------------------------
+All seven images found: PASS
+No duplicate image records: PASS
+Same plant: PASS
+Same leaf: PASS
+Same leaf part: PASS
+Seven unique capture dates: PASS
+Chronological capture order: PASS
+
+Missing IDs: []
+Duplicate IDs: []
+
+IMAGE RECORDS
+---------------------------------------------
+Image 1754 | Date: 2025-07-04 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1780 | Date: 2025-07-07 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1821 | Date: 2025-07-10 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1852 | Date: 2025-07-14 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1892 | Date: 2025-07-17 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1932 | Date: 2025-07-21 | Plant: 028/I | Leaf: 2 | Part: 7
+Image 1971 | Date: 2025-07-24 | Plant: 028/I | Leaf: 2 | Part: 7
+
+CONCLUSION
+---------------------------------------------
+All seven images belong to the same plant, leaf and leaf part in chronological order.

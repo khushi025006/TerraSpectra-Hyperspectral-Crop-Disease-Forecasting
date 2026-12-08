@@ -1,0 +1,8 @@
+image_id,trial,plant,leaf,part,date,imaging_distance,integration_time,weather,plant_group
+1754,4,028/I,2,7,2025-07-04,27,62,Sunny 100%,028
+1780,4,028/I,2,7,2025-07-07,27,78,Cloudy 100%,028
+1821,4,028/I,2,7,2025-07-10,25,88,Cloudy 100%,028
+1852,4,028/I,2,7,2025-07-14,26,60,Sunny 100%,028
+1892,4,028/I,2,7,2025-07-17,25,40,Partly cloudy (99%),028
+1932,4,028/I,2,7,2025-07-21,23,45,Partly cloudy (75%),028
+1971,4,028/I,2,7,2025-07-24,21,55,Partly cloudy (50%),028
