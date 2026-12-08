@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect } from 'react'
+import SymptomAnalysis from './SymptomAnalysis'
 import {
   BarChart,
   Bar,
@@ -19,10 +20,8 @@ import {
   ArrowUpRight, CircleCheck, Clock3, AlertCircle,
   FlaskConical, X,
 } from 'lucide-react'
-
-import './App.css'
 import HyperspectralAnalysis from './HyperspectralAnalysis'
-
+import './App.css'
 const navigation = [
   {
     title: 'COMMAND',
@@ -1050,6 +1049,8 @@ function App() {
   )
 ) : activePage === 'Hyperspectral Analysis' ? (
   <HyperspectralAnalysis spectralData={spectralData} />
+) : activePage === 'Symptom Analysis' ? (
+  <SymptomAnalysis data={temporalData} />
 ) : (
   <section className="coming-soon dashboard-card">
     <div className="empty-icon">
