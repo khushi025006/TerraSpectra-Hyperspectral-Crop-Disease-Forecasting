@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import HyperspectralAnalysis from './HyperspectralAnalysis'
 import './App.css'
+import RGBImageAnalysis from './RGBImageAnalysis'
 const navigation = [
   {
     title: 'COMMAND',
@@ -110,7 +111,7 @@ function Sidebar({ activePage, setActivePage, collapsed, setCollapsed }) {
       <div className="sidebar-content">
         {navigation.map((group) => (
           <div className="nav-group" key={group.title}>
-            {!collapsed && <p className="nav-heading">{group.title}</p>}
+            {!collapsed && <p clasfsName="nav-heading">{group.title}</p>}
 
             {group.items.map((item) => {
               const Icon = item.icon
@@ -865,6 +866,7 @@ function App() {
   const [dataError, setDataError] = useState('')
   const [temporalData, setTemporalData] = useState([])
   const [spectralData, setSpectralData] = useState([])
+  const [rgbData, setRgbData] = useState([])
 
   useEffect(() => {
     // Load dashboard summary JSON
@@ -983,6 +985,74 @@ function App() {
       .catch((error) => {
         console.error('Temporal data error:', error)
       })
+      // Load comparative RGB feature dataset
+fetch('/data/comparative_rgb_features.csv')
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error('Unable to load RGB feature data.')
+    }
+
+    return response.text()
+  })
+  .then((csvText) => {
+    const rows = csvText.trim().split(/\r?\n/)
+
+    if (rows.length < 2) {
+      throw new Error('RGB CSV has no data rows.')
+    }
+
+    const headers = rows[0].split(',').map((header) => header.trim())
+
+    const parsedData = rows.slice(1).map((row) => {
+      const values = row.split(',')
+      const record = {}
+
+      headers.forEach((header, index) => {
+        record[header] = values[index]?.trim() ?? ''
+      })
+
+      return record
+    })
+
+    const numericFields = [
+      'image_height', 
+      'image_width',
+      'red_mean',
+      'red_std',
+      'red_mcdedian',
+      'green_mean', 
+      'green_std', 
+      'green_median',
+      'blue_mean', 
+      'blue_std', 
+      'blue_median',
+      'hue_mean', 
+      'saturation_mean', 
+      'value_mean',
+      'green_pixel_percent', 
+      'yellow_pixel_percent',
+      'brown_pixel_percent', 
+      'brightness_mean',
+      'brightness_std', 
+      'texture_laplacian_variance',
+      'edge_pixel_percent',
+    ]
+
+    const finalData = parsedData.map((record) => {
+      numericFields.forEach((field) => {
+        record[field] = Number(record[field])
+      })
+
+      return record
+    })
+
+    setRgbData(finalData)
+
+    console.log('RGB feature data loaded:', finalData.length)
+  })
+  .catch((error) => {
+    console.error('RGB data error:', error)
+  })
   }, [])
 
   return (
@@ -1051,6 +1121,8 @@ function App() {
   <HyperspectralAnalysis spectralData={spectralData} />
 ) : activePage === 'Symptom Analysis' ? (
   <SymptomAnalysis data={temporalData} />
+) : activePage === 'RGB Image Analysis' ? (
+  <RGBImageAnalysis data={rgbData} />
 ) : (
   <section className="coming-soon dashboard-card">
     <div className="empty-icon">
