@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react'
 import SymptomAnalysis from './SymptomAnalysis'
+import PlantMonitoring from './PlantMonitoring'
 import {
   BarChart,
   Bar,
@@ -111,8 +112,7 @@ function Sidebar({ activePage, setActivePage, collapsed, setCollapsed }) {
       <div className="sidebar-content">
         {navigation.map((group) => (
           <div className="nav-group" key={group.title}>
-            {!collapsed && <p clasfsName="nav-heading">{group.title}</p>}
-
+            {!collapsed && <p className="nav-heading">{group.title}</p>}
             {group.items.map((item) => {
               const Icon = item.icon
               const active = activePage === item.label
@@ -867,6 +867,8 @@ function App() {
   const [temporalData, setTemporalData] = useState([])
   const [spectralData, setSpectralData] = useState([])
   const [rgbData, setRgbData] = useState([])
+  const [plantData, setPlantData] = useState([])
+const [leafPartData, setLeafPartData] = useState([])
 
   useEffect(() => {
     // Load dashboard summary JSON
@@ -1053,6 +1055,90 @@ fetch('/data/comparative_rgb_features.csv')
   .catch((error) => {
     console.error('RGB data error:', error)
   })
+
+      // Load plant-level monitoring dataset
+    fetch('/data/plant_daily_summary.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load plant monitoring data.')
+        }
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = csvText.trim().split(/\r?\n/)
+        const headers = rows[0].split(',').map((header) => header.trim())
+
+        const parsedData = rows.slice(1).map((row) => {
+          const values = row.split(',')
+          const record = {}
+
+          headers.forEach((header, index) => {
+            record[header] = values[index]?.trim() ?? ''
+          })
+
+          return record
+        })
+
+        const numericFields = headers.filter((field) =>
+          field !== 'plant_group' &&
+          field !== 'plant' &&
+          field !== 'trial' &&
+          field !== 'date' &&
+          field !== 'weather'
+        )
+
+        parsedData.forEach((record) => {
+          numericFields.forEach((field) => {
+            record[field] = Number(record[field])
+          })
+        })
+
+        setPlantData(parsedData)
+        console.log('Plant monitoring data loaded:', parsedData.length)
+      })
+      .catch((error) => {
+        console.error('Plant monitoring data error:', error)
+      })
+
+    // Load leaf-part monitoring dataset
+    fetch('/data/leaf_part_daily_summary.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load leaf-part monitoring data.')
+        }
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = csvText.trim().split(/\r?\n/)
+        const headers = rows[0].split(',').map((header) => header.trim())
+
+        const parsedData = rows.slice(1).map((row) => {
+          const values = row.split(',')
+          const record = {}
+
+          headers.forEach((header, index) => {
+            record[header] = values[index]?.trim() ?? ''
+          })
+
+          return record
+        })
+
+        const numericFields = headers.filter((field) =>
+          !['plant_group', 'plant', 'trial', 'leaf', 'part', 'date', 'weather', 'image_ids'].includes(field)
+        )
+
+        parsedData.forEach((record) => {
+          numericFields.forEach((field) => {
+            record[field] = Number(record[field])
+          })
+        })
+
+        setLeafPartData(parsedData)
+        console.log('Leaf-part monitoring data loaded:', parsedData.length)
+      })
+      .catch((error) => {
+        console.error('Leaf-part monitoring data error:', error)
+      })
   }, [])
 
   return (
@@ -1123,6 +1209,11 @@ fetch('/data/comparative_rgb_features.csv')
   <SymptomAnalysis data={temporalData} />
 ) : activePage === 'RGB Image Analysis' ? (
   <RGBImageAnalysis data={rgbData} />
+) : activePage === 'Plant Monitoring' ? (
+  <PlantMonitoring
+    plantData={plantData}
+    leafPartData={leafPartData}
+  />
 ) : (
   <section className="coming-soon dashboard-card">
     <div className="empty-icon">
