@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react'
 import SymptomAnalysis from './SymptomAnalysis'
 import PlantMonitoring from './PlantMonitoring'
+import CaptureConditions from './CaptureConditions'
 import {
   BarChart,
   Bar,
@@ -869,7 +870,8 @@ function App() {
   const [rgbData, setRgbData] = useState([])
   const [plantData, setPlantData] = useState([])
 const [leafPartData, setLeafPartData] = useState([])
-
+const [conditionData, setConditionData] = useState([])
+const [weatherData, setWeatherData] = useState([])
   useEffect(() => {
     // Load dashboard summary JSON
     fetch('/data/dashboard_summary.json')
@@ -1139,6 +1141,119 @@ fetch('/data/comparative_rgb_features.csv')
       .catch((error) => {
         console.error('Leaf-part monitoring data error:', error)
       })
+
+    // Load capture condition correlations
+    fetch('/data/capture_condition_correlations.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load capture condition data.')
+        }
+        return response.text()
+      })
+      .then((csvText) => {
+        const lines = csvText.trim().split('\n')
+        const headers = lines[0].split(',')
+
+        const rows = lines.slice(1).map((line) => {
+          const values = line.split(',')
+          return Object.fromEntries(
+            headers.map((header, index) => [
+              header.trim(),
+              values[index]?.trim(),
+            ])
+          )
+        })
+
+        setConditionData(rows)
+        console.log('Capture condition data loaded:', rows)
+      })
+      .catch((error) => console.error(error))
+
+    // Load weather brightness summary
+    fetch('/data/weather_brightness_summary.csv')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load weather data.')
+        }
+        return response.text()
+      })
+      .then((csvText) => {
+        const lines = csvText.trim().split('\n')
+        const headers = lines[0].split(/\s+/)
+        console.log('Weather CSV loaded:', csvText)
+      })
+      .catch((error) => console.error(error))
+
+    // CSV parser (supports quoted values and spaces)
+    const parseCSV = (csvText) => {
+      const lines = csvText.trim().split(/\r?\n/)
+
+      const parseLine = (line) => {
+        const values = []
+        let value = ''
+        let insideQuotes = false
+
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i]
+
+          if (char === '"') {
+            if (insideQuotes && line[i + 1] === '"') {
+              value += '"'
+              i++
+            } else {
+              insideQuotes = !insideQuotes
+            }
+          } else if (char === ',' && !insideQuotes) {
+            values.push(value.trim())
+            value = ''
+          } else {
+            value += char
+          }
+        }
+
+        values.push(value.trim())
+        return values
+      }
+
+      const headers = parseLine(lines[0])
+
+      return lines.slice(1).filter(Boolean).map((line) => {
+        const values = parseLine(line)
+
+        return Object.fromEntries(
+          headers.map((header, index) => [
+            header,
+            values[index] ?? '',
+          ])
+        )
+      })
+    }
+
+    // Load capture condition correlations
+    fetch('/data/capture_condition_correlations.csv')
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load correlation data.')
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = parseCSV(csvText)
+        setConditionData(rows)
+        console.log('Capture condition data loaded:', rows)
+      })
+      .catch((error) => console.error(error))
+
+    // Load weather brightness summary
+    fetch('/data/weather_brightness_summary.csv')
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load weather data.')
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = parseCSV(csvText)
+        setWeatherData(rows)
+        console.log('Weather data loaded:', rows)
+      })
+      .catch((error) => console.error(error))
   }, [])
 
   return (
@@ -1214,8 +1329,12 @@ fetch('/data/comparative_rgb_features.csv')
     plantData={plantData}
     leafPartData={leafPartData}
   />
-) : (
-  <section className="coming-soon dashboard-card">
+) : activePage === 'Capture Conditions' ? (
+  <CaptureConditions
+    conditionData={conditionData}
+    weatherData={weatherData}
+  />
+) : (  <section className="coming-soon dashboard-card">
     <div className="empty-icon">
       <Sprout size={27} />
     </div>
