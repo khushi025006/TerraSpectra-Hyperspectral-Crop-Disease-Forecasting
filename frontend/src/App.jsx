@@ -1,8 +1,9 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import SymptomAnalysis from './SymptomAnalysis'
 import PlantMonitoring from './PlantMonitoring'
 import CaptureConditions from './CaptureConditions'
 import Reports from './Reports'
+import DiseaseForecasting from './DiseaseForecasting'
 import {
   BarChart,
   Bar,
@@ -168,7 +169,7 @@ function Header({ activePage, onMenu }) {
         <label className="search-box">
           <Search size={17} />
           <input placeholder="Search plants, images..." />
-          <kbd>âŒ˜ K</kbd>
+          <kbd>⌘ K</kbd>
         </label>
 
         <button className="icon-button" aria-label="Notifications">
@@ -559,7 +560,7 @@ function DashboardOverview({ dashboardData, temporalData, spectralData }) {
 
         <div className="date-badge">
           <CalendarDays size={16} />
-          Trial 4 Â· April â€“ August 2025
+          Trial 4 · April – August 2025
         </div>
       </section>
 
@@ -657,7 +658,7 @@ function DashboardOverview({ dashboardData, temporalData, spectralData }) {
                 },
                 {
                   label: 'IMAGE DIMENSIONS',
-                  value: '512 Ã— 512',
+                  value: '512 × 512',
                   detail: 'Spatial resolution',
                 },
                 {
@@ -710,7 +711,7 @@ function DashboardOverview({ dashboardData, temporalData, spectralData }) {
                     }}
                   >
                     <strong>
-                      Image {item.id} Â· Band {item.band}
+                      Image {item.id} · Band {item.band}
                     </strong>
 
                     <span>{item.std.toFixed(5)}</span>
@@ -779,7 +780,7 @@ function DashboardOverview({ dashboardData, temporalData, spectralData }) {
                 </span>
 
                 <span>
-                  Band {item.band} Â· {item.wavelength}
+                  Band {item.band} · {item.wavelength}
                 </span>
               </div>
             ))}
@@ -852,8 +853,8 @@ function DashboardOverview({ dashboardData, temporalData, spectralData }) {
       </section>
 
       <footer className="dashboard-footer">
-        <span>TerraSpectra AI Â· Agricultural Intelligence</span>
-        <span>Research dataset Â· Trial 4</span>
+        <span>TerraSpectra AI · Agricultural Intelligence</span>
+        <span>Research dataset · Trial 4</span>
       </footer>
     </>
   )
@@ -1334,6 +1335,12 @@ fetch('/data/comparative_rgb_features.csv')
   <CaptureConditions
     conditionData={conditionData}
     weatherData={weatherData}
+  />
+) : activePage === 'Disease Forecasting' ? (
+  <DiseaseForecasting
+    plantData={plantData}
+    leafPartData={leafPartData}
+    temporalData={temporalData}
   />
 ) : activePage === 'Reports' ? (
   <Reports
