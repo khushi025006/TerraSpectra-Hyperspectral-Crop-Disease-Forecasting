@@ -2,6 +2,7 @@
 import SymptomAnalysis from './SymptomAnalysis'
 import PlantMonitoring from './PlantMonitoring'
 import CaptureConditions from './CaptureConditions'
+import Reports from './Reports'
 import {
   BarChart,
   Bar,
@@ -1331,6 +1332,17 @@ fetch('/data/comparative_rgb_features.csv')
   />
 ) : activePage === 'Capture Conditions' ? (
   <CaptureConditions
+    conditionData={conditionData}
+    weatherData={weatherData}
+  />
+) : activePage === 'Reports' ? (
+  <Reports
+    dashboardData={dashboardData}
+    spectralData={spectralData}
+    temporalData={temporalData}
+    rgbData={rgbData}
+    plantData={plantData}
+    leafPartData={leafPartData}
     conditionData={conditionData}
     weatherData={weatherData}
   />
