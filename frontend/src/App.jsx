@@ -1021,11 +1021,12 @@ fetch('/data/comparative_rgb_features.csv')
     })
 
     const numericFields = [
+      'image_id',
       'image_height', 
       'image_width',
       'red_mean',
       'red_std',
-      'red_mcdedian',
+      'red_median',
       'green_mean', 
       'green_std', 
       'green_median',
