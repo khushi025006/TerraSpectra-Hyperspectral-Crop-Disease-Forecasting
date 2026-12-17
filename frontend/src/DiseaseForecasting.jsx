@@ -1,6 +1,12 @@
+import { useState } from 'react'
+
 import {
   LineChart,
   Line,
+  BarChart,
+  Bar,
+  ScatterChart,
+  Scatter,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -8,6 +14,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts'
+
 import {
   Activity,
   Sprout,
@@ -16,14 +23,21 @@ import {
   ShieldCheck,
   Microscope,
 } from 'lucide-react'
+
 import './DiseaseForecasting.css'
 
-function DiseaseForecasting({ plantData = [], leafPartData = [], temporalData = [] }) {
-
+function DiseaseForecasting({
+  plantData = [],
+  leafPartData = [],
+  temporalData = [],
+  modelMetrics = [],
+  plantWiseMetrics = [],
+  modelPredictions = [],
+}) {
   const totalPlants = new Set(plantData.map(row => row.plant)).size
   const totalObservations = plantData.length
   const totalLeafParts = leafPartData.length
-
+  const [selectedTarget, setSelectedTarget] = useState('green_pixel_percent')
   const symptomTrend = temporalData
     .map(row => ({
       date: row.Date,
@@ -72,6 +86,67 @@ function DiseaseForecasting({ plantData = [], leafPartData = [], temporalData = 
   const yellowChange = firstObservation && latestObservation
     ? latestObservation.yellow - firstObservation.yellow
     : 0
+      // Forecasting model comparison data
+  const targetMetrics = modelMetrics
+    .filter(row => row.target === selectedTarget)
+    .map(row => ({
+      model: row.model,
+      mae: Number(row.mae),
+      rmse: Number(row.rmse),
+      improvement: Number(row.mae_improvement_percent),
+    }))
+
+  // Plant-wise performance data
+  const plantModels = [
+    'Linear Regression',
+    'Random Forest',
+    'Gradient Boosting',
+  ]
+
+  const plantPerformance = [
+    ...new Set(
+      plantWiseMetrics
+        .filter(row => row.target === selectedTarget)
+        .map(row => row.plant)
+    ),
+  ].sort().map(plant => {
+    const result = { plant }
+
+    plantModels.forEach(model => {
+      const record = plantWiseMetrics.find(
+        row =>
+          row.target === selectedTarget &&
+          row.plant === plant &&
+          row.model === model
+      )
+
+      result[model] = record ? Number(record.mae) : null
+    })
+
+    return result
+  })
+
+  // Actual versus predicted data
+  const predictionPoints = modelPredictions
+    .filter(row =>
+      row.target === selectedTarget &&
+      row.model === 'Linear Regression'
+    )
+    .map(row => ({
+      actual: Number(row.actual),
+      prediction: Number(row.prediction),
+      plant: row.plant,
+    }))
+    .filter(row =>
+      Number.isFinite(row.actual) &&
+      Number.isFinite(row.prediction)
+    )
+
+  const targetLabels = {
+    green_pixel_percent: 'Green Pixel (%)',
+    yellow_pixel_percent: 'Yellow Pixel (%)',
+    brown_pixel_percent: 'Brown Pixel (%)',
+  }
 
   return (
     <div className="forecast-page">
@@ -142,6 +217,174 @@ function DiseaseForecasting({ plantData = [], leafPartData = [], temporalData = 
         </div>
 
       </div>
+      <section className="forecast-section">
+        <div className="forecast-section-heading">
+          <div>
+            <span>03 / FORECAST EVALUATION</span>
+            <h2>Machine Learning Model Performance</h2>
+            <p>
+              Comparison of forecasting models using Leave-One-Plant-Out
+              validation. Lower MAE indicates better prediction accuracy.
+            </p>
+          </div>
+        </div>
+
+        <div className="forecast-insight">
+          <Activity size={20} />
+          <p>
+            Select a visual indicator to explore model performance.
+            Values represent errors in percentage points, not disease
+            diagnosis accuracy.
+          </p>
+        </div>
+
+        <div className="forecast-target-selector">
+          <label htmlFor="forecast-target">Select prediction target:</label>
+          <select
+            id="forecast-target"
+            value={selectedTarget}
+            onChange={(event) => setSelectedTarget(event.target.value)}
+          >
+            <option value="green_pixel_percent">Green Pixel Percentage</option>
+            <option value="yellow_pixel_percent">Yellow Pixel Percentage</option>
+            <option value="brown_pixel_percent">Brown Pixel Percentage</option>
+          </select>
+        </div>
+
+        <div className="forecast-chart-heading">
+          <h3>01. Model Comparison</h3>
+          <p>Mean Absolute Error (MAE) across forecasting models.</p>
+        </div>
+
+        {targetMetrics.length > 0 ? (
+          <div className="forecast-chart">
+            <ResponsiveContainer width="100%" height={350}>
+              <BarChart
+                data={targetMetrics}
+                layout="vertical"
+                margin={{ top: 10, right: 30, left: 30, bottom: 10 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis type="number" />
+                <YAxis
+                  type="category"
+                  dataKey="model"
+                  width={150}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip
+                  formatter={(value) => [
+                    Number(value).toFixed(3),
+                    'MAE',
+                  ]}
+                />
+                <Bar
+                  dataKey="mae"
+                  name="MAE"
+                  fill="#2563EB"
+                  radius={[0, 5, 5, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="forecast-empty">Model comparison data is not available.</p>
+        )}
+
+        <div className="forecast-chart-heading">
+          <h3>02. Plant-wise Model Performance</h3>
+          <p>MAE comparison across individual plants.</p>
+        </div>
+
+        {plantPerformance.length > 0 ? (
+          <div className="forecast-chart">
+            <ResponsiveContainer width="100%" height={380}>
+              <BarChart
+                data={plantPerformance}
+                margin={{ top: 10, right: 20, left: 10, bottom: 10 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="plant" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar
+                  dataKey="Linear Regression"
+                  fill="#2563EB"
+                />
+                <Bar
+                  dataKey="Random Forest"
+                  fill="#16A34A"
+                />
+                <Bar
+                  dataKey="Gradient Boosting"
+                  fill="#D97706"
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="forecast-empty">Plant-wise metrics are not available.</p>
+        )}
+
+        <div className="forecast-chart-heading">
+          <h3>03. Actual vs Predicted Values</h3>
+          <p>
+            Linear Regression predictions compared with actual observations
+            for {targetLabels[selectedTarget]}.
+          </p>
+        </div>
+
+        {predictionPoints.length > 0 ? (
+          <div className="forecast-chart">
+            <ResponsiveContainer width="100%" height={350}>
+              <ScatterChart
+                margin={{ top: 20, right: 30, bottom: 20, left: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis
+                  type="number"
+                  dataKey="actual"
+                  name="Actual"
+                  label={{
+                    value: 'Actual value (%)',
+                    position: 'insideBottom',
+                    offset: -10,
+                  }}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="prediction"
+                  name="Predicted"
+                  label={{
+                    value: 'Predicted value (%)',
+                    angle: -90,
+                    position: 'insideLeft',
+                  }}
+                />
+                <Tooltip
+                  cursor={{ strokeDasharray: '3 3' }}
+                  formatter={(value) => Number(value).toFixed(2)}
+                />
+                <Scatter
+                  name="Linear Regression"
+                  data={predictionPoints}
+                  fill="#2563EB"
+                  fillOpacity={0.55}
+                />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="forecast-empty">Prediction data is not available.</p>
+        )}
+
+        <small className="forecast-caption">
+          Evaluation note: These models forecast next-observation
+          RGB-derived colour percentages. Results are exploratory and
+          do not represent validated crop disease predictions.
+        </small>
+      </section>
 
       <section className="forecast-section">
         <div className="forecast-section-heading">

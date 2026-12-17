@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import SymptomAnalysis from './SymptomAnalysis'
 import PlantMonitoring from './PlantMonitoring'
 import CaptureConditions from './CaptureConditions'
@@ -874,6 +874,9 @@ function App() {
 const [leafPartData, setLeafPartData] = useState([])
 const [conditionData, setConditionData] = useState([])
 const [weatherData, setWeatherData] = useState([])
+const [modelMetrics, setModelMetrics] = useState([])
+const [plantWiseMetrics, setPlantWiseMetrics] = useState([])
+const [modelPredictions, setModelPredictions] = useState([])
   useEffect(() => {
     // Load dashboard summary JSON
     fetch('/data/dashboard_summary.json')
@@ -1257,6 +1260,45 @@ fetch('/data/comparative_rgb_features.csv')
         console.log('Weather data loaded:', rows)
       })
       .catch((error) => console.error(error))
+
+    // Load forecasting model comparison metrics
+    fetch('/data/model_comparison_metrics.csv')
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load model metrics.')
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = parseCSV(csvText)
+        setModelMetrics(rows)
+        console.log('Model metrics loaded:', rows)
+      })
+      .catch((error) => console.error(error))
+
+    // Load plant-wise forecasting metrics
+    fetch('/data/plant_wise_metrics.csv')
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load plant-wise metrics.')
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = parseCSV(csvText)
+        setPlantWiseMetrics(rows)
+        console.log('Plant-wise metrics loaded:', rows)
+      })
+      .catch((error) => console.error(error))
+
+    // Load actual vs predicted forecasting values
+    fetch('/data/model_comparison_predictions.csv')
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load forecasting predictions.')
+        return response.text()
+      })
+      .then((csvText) => {
+        const rows = parseCSV(csvText)
+        setModelPredictions(rows)
+        console.log('Model predictions loaded:', rows)
+      })
+      .catch((error) => console.error(error))
   }, [])
 
   return (
@@ -1338,10 +1380,13 @@ fetch('/data/comparative_rgb_features.csv')
     weatherData={weatherData}
   />
 ) : activePage === 'Disease Forecasting' ? (
-  <DiseaseForecasting
+    <DiseaseForecasting
     plantData={plantData}
     leafPartData={leafPartData}
     temporalData={temporalData}
+    modelMetrics={modelMetrics}
+    plantWiseMetrics={plantWiseMetrics}
+    modelPredictions={modelPredictions}
   />
 ) : activePage === 'Reports' ? (
   <Reports
